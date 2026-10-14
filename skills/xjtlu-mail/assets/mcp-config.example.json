@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "xjtlu-mail": {
+      "url": "https://mail-mcp.example.com/mcp",
+      "headers": { "Authorization": "Bearer YOUR_MCP_AUTH_TOKEN" }
+    }
+  }
+}

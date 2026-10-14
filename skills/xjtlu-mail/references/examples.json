@@ -1,0 +1,150 @@
+[
+  {
+    "tool": "list_messages",
+    "arguments": {
+      "folder": "inbox",
+      "offset": 0,
+      "limit": 10,
+      "is_read": false
+    }
+  },
+  {
+    "tool": "search_messages",
+    "arguments": {
+      "subject": "考试",
+      "since": "2026-10-01T00:00:00+08:00",
+      "until": "2026-11-01T00:00:00+08:00",
+      "limit": 50
+    }
+  },
+  {
+    "tool": "list_mail_titles",
+    "arguments": {
+      "folder": "inbox",
+      "offset": 0,
+      "limit": 100
+    }
+  },
+  {
+    "tool": "read_message",
+    "arguments": {
+      "item_id": "ITEM_ID",
+      "body_type": "Text"
+    }
+  },
+  {
+    "tool": "list_folders",
+    "arguments": {
+      "offset": 0,
+      "limit": 100
+    }
+  },
+  {
+    "tool": "folder_stats",
+    "arguments": {
+      "folder": "inbox"
+    }
+  },
+  {
+    "tool": "list_attachments",
+    "arguments": {
+      "item_id": "ITEM_ID"
+    }
+  },
+  {
+    "tool": "get_attachment",
+    "arguments": {
+      "attachment_id": "ATTACHMENT_ID"
+    }
+  },
+  {
+    "tool": "create_draft",
+    "arguments": {
+      "to": [
+        "teacher@example.com"
+      ],
+      "subject": "课程问题",
+      "body": "老师您好：\n我想咨询课程安排。\n谢谢！"
+    }
+  },
+  {
+    "tool": "send_email",
+    "arguments": {
+      "to": [
+        "recipient@example.com"
+      ],
+      "subject": "已授权发送的邮件",
+      "body": "示例正文",
+      "confirm": true
+    }
+  },
+  {
+    "tool": "reply_email",
+    "arguments": {
+      "item_id": "ITEM_ID",
+      "body": "谢谢您的通知。",
+      "reply_all": false,
+      "confirm": true
+    }
+  },
+  {
+    "tool": "forward_email",
+    "arguments": {
+      "item_id": "ITEM_ID",
+      "to": [
+        "recipient@example.com"
+      ],
+      "body": "供参考。",
+      "confirm": true
+    }
+  },
+  {
+    "tool": "mark_read",
+    "arguments": {
+      "item_ids": [
+        "ITEM_ID"
+      ],
+      "read": true
+    }
+  },
+  {
+    "tool": "set_flag",
+    "arguments": {
+      "item_ids": [
+        "ITEM_ID"
+      ],
+      "flagged": true
+    }
+  },
+  {
+    "tool": "categorize_messages",
+    "arguments": {
+      "item_ids": [
+        "ITEM_ID"
+      ],
+      "categories": [
+        "课程",
+        "待办"
+      ]
+    }
+  },
+  {
+    "tool": "move_messages",
+    "arguments": {
+      "item_ids": [
+        "ITEM_ID"
+      ],
+      "to_folder": "FOLDER_ID",
+      "confirm": true
+    }
+  },
+  {
+    "tool": "delete_messages",
+    "arguments": {
+      "item_ids": [
+        "ITEM_ID"
+      ],
+      "confirm": true
+    }
+  }
+]
