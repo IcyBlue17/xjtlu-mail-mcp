@@ -23,7 +23,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
   if (!files.length) throw new Error('No tracked files: stage intended source files before scanning');
   const local = existsSync('.env') ? parseEnv(readFileSync('.env', 'utf8')) : {};
-  const known = Object.fromEntries(['XJTLU_USERNAME', 'XJTLU_PASSWORD', 'XJTLU_OTP_URL', 'XJTLU_EMAIL', 'MCP_AUTH_TOKEN', 'EDGEONE_API_TOKEN']
+  const known = Object.fromEntries(['XJTLU_USERNAME', 'CF_KV_API_TOKEN', 'SESSION_CACHE_KEY', 'XJTLU_PASSWORD', 'XJTLU_OTP_URL', 'XJTLU_EMAIL', 'MCP_AUTH_TOKEN', 'EDGEONE_API_TOKEN']
     .map(key => [key, process.env[key] || local[key] || '']));
   try { known.OTP_SEED = new URL(known.XJTLU_OTP_URL).searchParams.get('secret') || ''; } catch {}
   let failed = false;

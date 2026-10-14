@@ -1,4 +1,5 @@
-import { HOME, login, MailError } from './auth.js';
+import { HOME, MailError } from './auth.js';
+import { getSession } from './session-cache.js';
 const type = name => `${name}:#Exchange`;
 // Avoid the older EdgeOne CLI mistaking this EWS type for an HTTP handler name.
 const requestHeaderType = ['Json', 'RequestHeaders'].join('');
@@ -47,7 +48,11 @@ export class MailClient {
         TimeZoneContext: { __type: type('TimeZoneContext'), TimeZoneDefinition: { __type: type('TimeZoneDefinitionType'), Id: 'China Standard Time' } } },
       Body: { __type: type(`${action}Request`), ...body } }),
     });
-    if ([301, 302, 401, 403, 440].includes(response.status)) throw new MailError('OWA_SESSION_EXPIRED');
+    if ([301, 302, 401, 403, 440].includes(response.status)) {
+      await this.session.invalidate?.();
+      throw new MailError('OWA_SESSION_EXPIRED');
+    }
+    await this.session.persist?.();
     if (response.status !== 200) throw new MailError(`OWA ${action}: HTTP ${response.status}; write outcome may be unknown. Do not blindly retry writes.`);
     let data; try { data = JSON.parse(response.text); } catch { throw new MailError('OWA returned a non-JSON response.'); }
     const messages = data.Body?.ResponseMessages?.Items;
@@ -135,15 +140,4 @@ export class MailClient {
   }
 }
 
-// shortcut: per-isolate memory cache only; add encrypted shared storage if cold-start login volume becomes a problem.
-let cached;
-export async function getClient(env) {
-  const key = JSON.stringify([env.XJTLU_USERNAME, env.XJTLU_PASSWORD, env.XJTLU_OTP_URL, env.XJTLU_EMAIL]);
-  if (!cached || cached.key !== key || cached.expires < Date.now()) {
-    const entry = { key, expires: Date.now() + 15 * 60 * 1000 };
-    entry.promise = login(env).then(session => new MailClient(session)).catch(error => { if (cached === entry) cached = undefined; throw error; });
-    cached = entry;
-  }
-  return cached.promise;
-}
-export function invalidateClient() { cached = undefined; }
+export async function getClient(env) { return new MailClient(await getSession(env)); }

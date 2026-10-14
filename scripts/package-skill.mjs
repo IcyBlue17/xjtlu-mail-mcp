@@ -26,7 +26,7 @@ export async function packageSkill(output = 'dist') {
     await mkdir(resolve(destination, '..'), { recursive: true });
     await copyFile(`${base}/${file}`, destination);
     const text = await readFile(destination, 'utf8');
-    for (const key of ['XJTLU_PASSWORD', 'XJTLU_OTP_URL', 'MCP_AUTH_TOKEN']) {
+    for (const key of ['CF_KV_API_TOKEN', 'SESSION_CACHE_KEY', 'XJTLU_PASSWORD', 'XJTLU_OTP_URL', 'MCP_AUTH_TOKEN']) {
       if (process.env[key] && text.includes(process.env[key])) throw new Error(`Secret detected in skill file: ${file}`);
     }
   }

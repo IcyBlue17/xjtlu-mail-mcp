@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
-import { getClient, invalidateClient } from './mail.js';
+import { getClient } from './mail.js';
 import { MailError } from './auth.js';
 const id = z.string().min(1).max(4096);
 const folder = id.default('inbox').describe('inbox, sent, drafts, deleted, junk, archive, or folder ID from list_folders');
@@ -29,9 +29,8 @@ export function createServer(env, clientFactory = getClient) {
       try {
         const client = await clientFactory(env);
         const result = await handler(client, args);
-        return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result };
+        return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, ...(client.session?.cacheStatus ? { _meta: { sessionCache: client.session.cacheStatus } } : {}) };
       } catch (error) {
-        if (error.message === 'OWA_SESSION_EXPIRED') invalidateClient();
         return { isError: true, content: [{ type: 'text', text: error instanceof MailError ? error.message : `Mail operation failed (${['TypeError', 'ReferenceError', 'TimeoutError', 'AbortError'].includes(error.name) ? error.name : 'network/runtime error'}). ${/^(?:[A-Za-z_$][\w$.]* is not (?:defined|a function)|Cannot read properties of (?:undefined|null) \(reading '[\w$]+'\))$/.test(error.message) ? error.message : ''} A write may have succeeded; check OWA before retrying.` }] };
       }
     });

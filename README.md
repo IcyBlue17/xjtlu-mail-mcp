@@ -50,7 +50,7 @@ Agent 的 MCP 客户端
 
 - MCP Token 是双方约定的随机秘密，至少 32 字符。Agent 客户端自动携带 header，服务端验证；未配置返回 503，不匹配返回 401。
 - 没有 OAuth、刷新令牌或多用户权限系统。一个部署绑定一个学校账号；持有 Token 就能调用该账号的全部工具，包含写入操作。
-- 学校密码和 OTP 配置仅由服务端使用。Cookie 缓存在当前实例内存，约 15 分钟；不同节点可能独立登录。
+- 学校密码和 OTP 配置仅由服务端使用。Cookie 使用实例内存 + 可选 Cloudflare KV / EdgeOne KV 两层缓存，KV 中采用 AES-256-GCM 加密。
 - 使用精确 HTTPS SSO 域名白名单、Cookie 域隔离、参数校验和 Origin 校验。响应禁止缓存。邮件内容和 HTML 不执行为代码。
 
 ## 本地运行
@@ -113,6 +113,27 @@ npm run check:mcp        # 官方 MCP 客户端验证统计、标题及正文
 `edgeone.json` 已提供安装、构建和输出配置。Node.js 只用于构建/本地开发；云端邮箱逻辑运行在边缘 Web API 环境。**不要只上传 dist**，它只有静态页面和 Skill，缺少 MCP 函数。
 
 在 EdgeOne 项目环境变量中设置上面的四个必填项，按需增加可选项。修改后重新部署。CLI 会把项目配置注入私有函数产物；`.edgeone` 可能含完整凭据，不能上传 GitHub、Actions artifact 或 Release。
+
+### KV 会话缓存（推荐 Cloudflare KV，无需 Worker）
+
+函数仍部署在 EdgeOne，使用 HTTPS REST API 读写 Cloudflare KV；不部署 Cloudflare Worker。
+
+1. `npx wrangler@4 whoami` 确认自己的账号，再用 `CLOUDFLARE_ACCOUNT_ID=YOUR_ACCOUNT_ID npx wrangler@4 kv namespace create xjtlu-mail-sessions` 创建专用空间。多账号时务必选择自己的账号。
+2. 在 Cloudflare 创建限定目标账号、仅有 `Workers KV Storage: Edit` 的 API Token。Wrangler 登录使用的短期 OAuth token 不适合作为长期运行时凭据；不要复制 refresh token 到云端。
+3. 在 EdgeOne 私有环境变量配置 `CF_ACCOUNT_ID`、`CF_KV_NAMESPACE_ID`、`CF_KV_API_TOKEN`。
+4. 用 `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` 生成独立密钥，保存到私有 `SESSION_CACHE_KEY`，重新部署。不要提交这些配置。API Token 的账号级 KV 权限可能覆盖该账号其他命名空间，请限制权限和保管好令牌。
+
+也兼容 EdgeOne KV：开通后绑定变量 `XJTLU_SESSION_KV` 并配置 `SESSION_CACHE_KEY`，无需 Cloudflare 三项配置。两者都配置时优先用 Cloudflare。只有加密密钥、没有存储配置时会报错；本地仅用内存时不设置上述配置。
+
+**大陆访问延迟：**热实例 15 分钟内复用内存，正常读邮件不请求 Cloudflare；冷启动恢复通常需要两次 KV GET（加密会话、失效标记）。只有 Cookie 实际变化才回写，Cookie 内部访问时间变化不触发写入。每次 REST 请求最多等待 5 秒，不自动重试；网络错误不会触发重复学校登录。不能指定 KV 在中国大陆存储，REST API 的跨境延迟需要从实际 EdgeOne 节点测量，不能用本机代理测速代替。
+
+共享会话最长使用 8 小时，学校可以提前使其失效。账号、密码、OTP 或缓存密钥改变时使用新的缓存键。Cookie 和 Canary 使用 AES-256-GCM 加密；标题、正文和附件不缓存，每次仍查询邮箱。Cloudflare 记录和失效标记带 TTL 自动过期，代码也检查绝对过期时间。EdgeOne KV 不依赖平台 TTL，旧配置密文和失效标记可能残留，需在专用命名空间中维护清理。
+
+OWA 返回 301/302/401/403/440 时清除本实例缓存并标记对应会话失效。当前调用返回 `OWA_SESSION_EXPIRED`，下一次重新登录；写操作绝不自动重放。KV 写入失败保留已经完成的邮箱操作结果，并记录不含秘密的告警。
+
+工具结果 `_meta.sessionCache` 提供 `source`（会话最初来自 `login` 或 `kv`）、`shared`、`persisted` 和 `restoreMs`（当前实例从 KV 恢复会话耗时，毫秒），不包含凭据。内存命中保留最初来源。KV 是最终一致性存储，传播延迟期间其他节点可能仍读到旧会话；并发冷启动仍可能独立登录，它不是分布式锁。Cloudflare 同一键写入有速率限制，密集 Cookie 轮换可能导致写入告警，但不会重放邮件操作。
+
+官方文档：[REST API 独立使用 KV](https://developers.cloudflare.com/kv/reference/faq/)、[写入与 TTL](https://developers.cloudflare.com/api/resources/kv/subresources/namespaces/subresources/values/methods/update/)、[EdgeOne KV](https://pages.edgeone.ai/document/kv-storage)。
 
 ### 方式 A：已有直接上传项目，用 GitHub Actions 自动部署
 

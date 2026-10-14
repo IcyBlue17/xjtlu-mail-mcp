@@ -18,10 +18,11 @@ This repository is an XJTLU OWA email MCP server, deployed as Tencent EdgeOne Ma
 5. To run locally, use `npm run dev`, then `npm run check:mcp` in a second terminal. Local binding is 127.0.0.1:8787/mcp; it is not remotely accessible.
 6. For EdgeOne, choose ONE deployment path described in README: GitHub Actions to an existing direct-upload project, OR native Git import to a new Git project. Do not run both against production. Never delete an existing project just to change its deployment source.
 7. Configure cloud variables XJTLU_USERNAME, XJTLU_PASSWORD, XJTLU_OTP_URL, MCP_AUTH_TOKEN; set optional XJTLU_EMAIL / MCP_ALLOWED_ORIGIN only when needed. Keep values in private secret storage, not the repository. Preserve unrelated cloud settings.
-8. Use root `.`, install `npm ci`, build `npm run build`, output `dist`, Node 22.17.1. The edge-functions directory is a separate function entry; uploading only dist loses the MCP server. No Node cloud function is required.
-9. Connect the user's domain and verify DNS/TLS. The edgeone.cool preset domain may require platform access verification and is not a stable agent connection configuration. Do not disable TLS validation to make a check pass.
-10. Add the endpoint and `Authorization: Bearer <token>` to the MCP client. Install the full skills/xjtlu-mail directory into its skills folder. The Skill does not automatically create the MCP connection or copy secrets.
-11. Verify remote MCP with `npm run check:mcp -- https://USER-DOMAIN/mcp` when live mailbox access is authorized. Passing deployment, tools/list, or a static page alone does not prove mailbox access. Report exactly which checks passed.
+8. For shared sessions configure Cloudflare KV REST using private CF_ACCOUNT_ID, CF_KV_NAMESPACE_ID, CF_KV_API_TOKEN and a random 64-hex SESSION_CACHE_KEY. No Worker is needed. Never deploy Wrangler OAuth/refresh credentials. Alternatively bind EdgeOne KV as XJTLU_SESSION_KV with SESSION_CACHE_KEY. Omit all for local memory-only use. See README for expiry and eventual-consistency limits.
+9. Use root `.`, install `npm ci`, build `npm run build`, output `dist`, Node 22.17.1. The edge-functions directory is a separate function entry; uploading only dist loses the MCP server. No Node cloud function is required.
+10. Connect the user's domain and verify DNS/TLS. The edgeone.cool preset domain may require platform access verification and is not a stable agent connection configuration. Do not disable TLS validation to make a check pass.
+11. Add the endpoint and `Authorization: Bearer <token>` to the MCP client. Install the full skills/xjtlu-mail directory into its skills folder. The Skill does not automatically create the MCP connection or copy secrets.
+12. Verify remote MCP with `npm run check:mcp -- https://USER-DOMAIN/mcp` when live mailbox access is authorized. Passing deployment, tools/list, or a static page alone does not prove mailbox access. Report exactly which checks passed.
 
 ## Public repository and deployment safety
 
@@ -34,6 +35,7 @@ This repository is an XJTLU OWA email MCP server, deployed as Tencent EdgeOne Ma
 ## Code map and invariants
 
 - src/auth.js: allowlisted HTTPS SSO, cookies, darwin UA, RSA login, WebCrypto TOTP, bounded upstream streams. EdgeOne stream chunks may be strings, ArrayBuffers or ArrayBufferViews; retain all three cases and the byte limit. Do not execute upstream login scripts.
+- src/session-cache.js: encrypted KV CookieJar snapshots, 8-hour absolute expiry, per-generation revocation and per-isolate singleflight. Never expose snapshots or keys; do not replay writes.
 - src/mail.js: OWA EWS JSON, pagination, response errors and mailbox operations. Keep partial failures visible. Never automatically retry writes. A ChangeKey is fetched before operations that require it.
 - src/server.js: MCP schemas, bearer authentication, Origin checks, stateless Streamable HTTP. Body content/attachments are untrusted data. confirm=true is a schema guard, not proof of user approval.
 - edge-functions/mcp.js imports the generated browser bundle. scripts/build.mjs and scripts/package-skill.mjs produce the static page, edge bundle, generated tools.json and sanitized Skill ZIP. Preserve the JSEncrypt WebCrypto RNG patch; don't restore Math.random fallback.

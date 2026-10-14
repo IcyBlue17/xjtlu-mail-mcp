@@ -10,7 +10,7 @@ const inspect = async path => {
     if ((await stat(file)).isDirectory()) await inspect(file);
     else {
       const content = await readFile(file, 'utf8');
-      for (const key of ['XJTLU_PASSWORD', 'XJTLU_OTP_URL', 'MCP_AUTH_TOKEN']) {
+      for (const key of ['CF_KV_API_TOKEN', 'SESSION_CACHE_KEY', 'XJTLU_PASSWORD', 'XJTLU_OTP_URL', 'MCP_AUTH_TOKEN']) {
         if (process.env[key]) assert.ok(!content.includes(process.env[key]), `Secret in static file: ${file}`);
       }
     }

@@ -7,6 +7,7 @@ try {
   const { tools } = await client.listTools();
   console.log(`MCP connected; ${tools.length} tools.`);
   const stats = await client.callTool({ name: 'folder_stats', arguments: { folder: 'inbox' } });
+  if (stats._meta?.sessionCache) console.log('Session cache:', JSON.stringify(stats._meta.sessionCache));
   if (stats.isError) throw new Error(stats.content[0].text);
   const titles = await client.callTool({ name: 'list_mail_titles', arguments: { limit: 1 } });
   if (titles.isError) throw new Error(titles.content[0].text);
