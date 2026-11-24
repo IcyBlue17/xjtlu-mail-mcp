@@ -13,3 +13,9 @@ dist/
 *.pem
 *.key
 coverage/
+__pycache__/
+.pytest_cache/
+python/.venv/
+python/src/vendor/
+python/.wrangler/
+.wrangler/

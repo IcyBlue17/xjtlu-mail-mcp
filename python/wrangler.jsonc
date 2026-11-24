@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "xjtlu-mail-mcp",
+  "main": "src/entry.py",
+  "compatibility_date": "2026-11-24",
+  "compatibility_flags": ["python_workers"],
+  // workers.dev only. Do not add routes or a custom domain here: production
+  // xjtlu-mail.icybit.cn stays on EdgeOne until an operator explicitly cuts over.
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 1 }
+  }
+}

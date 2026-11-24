@@ -1,0 +1,23 @@
+[project]
+name = "xjtlu-mail-mcp"
+version = "1.0.0"
+description = "XJTLU OWA mailbox MCP for Cloudflare Python Workers"
+readme = "DEPLOY.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "cryptography>=44",
+  "pytest>=8",
+  "pytest-asyncio>=0.24",
+  "workers-py>=1.17",
+  "workers-runtime-sdk>=0.1",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

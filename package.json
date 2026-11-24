@@ -7,6 +7,7 @@
     "package:skill": "node --env-file-if-exists=.env scripts/package-skill.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test",
+    "test:python": "uv run --directory python pytest",
     "dev": "node --env-file-if-exists=.env scripts/dev.mjs",
     "deploy": "npx --yes edgeone@1.6.41 makers deploy -n xjtlu-mail-mcp --skip-ai-gateway-sync",
     "smoke": "node --env-file=.env scripts/smoke.mjs",

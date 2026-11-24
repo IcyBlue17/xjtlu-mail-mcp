@@ -53,6 +53,14 @@ Agent 的 MCP 客户端
 - 学校密码和 OTP 配置仅由服务端使用。Cookie 使用实例内存 + 可选 Cloudflare KV / EdgeOne KV 两层缓存，KV 中采用 AES-256-GCM 加密。
 - 使用精确 HTTPS SSO 域名白名单、Cookie 域隔离、参数校验和 Origin 校验。响应禁止缓存。邮件内容和 HTML 不执行为代码。
 
+## Cloudflare Python Workers
+
+`python/` 是同一套 MCP 的原生 Python Workers 实现：Pyodide 里用 Workers `fetch` 访问学校 SSO/OWA，不包装现有 JS 服务，也不使用 CPython 的 socket HTTP 库。入口是 `python/src/entry.py`，部署命令是 `uv run pywrangler deploy`。说明见 [python/DEPLOY.md](python/DEPLOY.md)。
+
+当前生产仍是 EdgeOne。`xjtlu-mail.icybit.cn` CNAME 到 `xjtlu-mail.icybit.cn.pages.dnsoe4.com`，响应带 `Server: edgeone makers` 和 `X-MCP-Build: 20261014-3`。这份 Python 代码没有部署，也没有改 DNS。EdgeOne 版本保留为回滚路径。
+
+新建 Worker 不会继承 EdgeOne 的学校凭据或 MCP Token。上线前必须单独写入 secrets，并且先在 `workers.dev` 上做只读 `tools/call`。不要把 `icybit.cn` 指到新 Worker，除非另有明确的切换决定。
+
 ## 本地运行
 
 需要 Node.js 22+（`.nvmrc` 固定 22.17.1）、npm、`zip`。macOS 和 GitHub Ubuntu runner 通常自带 zip；其他构建环境需自行安装。EdgeOne CLI 由 npx 固定为 1.6.41，无需依赖本机旧版本。
@@ -244,19 +252,19 @@ npm run verify:edge
 
 ```text
 AGENTS.md                  给部署和开发 Agent 的具体步骤
-edgeone.json               平台构建配置
+edgeone.json               现有 EdgeOne 构建配置，生产回滚仍走这里
 edge-functions/mcp.js       边缘函数路由入口
-src/auth.js                纯 HTTP SSO、RSA、OTP、Cookie
-src/mail.js                OWA EWS JSON 客户端
-src/server.js              17 个 MCP 工具、鉴权、transport
+src/                       现有 EdgeOne / Node 实现
+python/                    Cloudflare Python Workers 实现、锁文件和部署说明
 scripts/                   构建、Skill 打包、只读验收、发布检查
-test/                      离线回归测试
+test/                      EdgeOne 路径的离线回归测试
+python/tests/              Python Worker 离线测试，含 tools/call
 skills/xjtlu-mail/          可分发的中文 Skill
-.github/workflows/         CI 与可选生产自动部署
+.github/workflows/         CI 与可选 EdgeOne 生产自动部署
 ```
 
 ## 来源与平台文档
 
 参考版本：`xjtlu-owa-mail@9c4c56274011f71733439e1757d38fe304b9bbe0`、`xjtlu-uim-login@cd04bef1b81ba32d5fdff2d2b070b7c8cbed6601`。OWA 请求结构移植保留上游 MIT 声明，见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES)；UIM 协议流程作为实现参考。
 
-平台：[Edge Functions](https://pages.edgeone.ai/document/edge-functions)、[edgeone.json](https://pages.edgeone.ai/document/edgeone-json)、[GitHub Actions](https://pages.edgeone.ai/document/use-github-actions)、[EdgeOne 流数据类型](https://edgeone.ai/document/52697)。
+平台：[Edge Functions](https://pages.edgeone.ai/document/edge-functions)、[edgeone.json](https://pages.edgeone.ai/document/edgeone-json)、[GitHub Actions](https://pages.edgeone.ai/document/use-github-actions)、[EdgeOne 流数据类型](https://edgeone.ai/document/52697)。Python Worker：[Python Workers](https://developers.cloudflare.com/workers/languages/python/)、[pywrangler](https://developers.cloudflare.com/workers/languages/python/packages/)、[标准库限制](https://developers.cloudflare.com/workers/languages/python/stdlib/)、[FFI 与 fetch](https://developers.cloudflare.com/workers/languages/python/ffi/)。

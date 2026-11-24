@@ -12,9 +12,10 @@ export function checkContent(path, content, known = {}) {
   }
   if (/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(content)) problems.push('private key');
   if (/\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[A-Z0-9]{16})\b/.test(content)) problems.push('access token pattern');
+  const otpVector = new Set(['test/core.test.mjs', 'python/tests/test_auth.py', 'python/tests/test_protocol.py']);
   for (const match of content.matchAll(/otpauth:\/\/[^\s"'`<>]+/g)) {
     const secret = match[0].match(/[?&]secret=([^&\s]+)/)?.[1];
-    if (secret && /^[A-Z2-7]{16,}$/i.test(secret) && path !== 'test/core.test.mjs') problems.push('OTP seed outside test vectors');
+    if (secret && /^[A-Z2-7]{16,}$/i.test(secret) && !otpVector.has(path)) problems.push('OTP seed outside test vectors');
   }
   return problems;
 }
