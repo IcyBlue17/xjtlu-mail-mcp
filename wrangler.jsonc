@@ -5,6 +5,8 @@
   "build": { "command": "node cloudflare/build.mjs" },
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // Variables are set in the Cloudflare dashboard; without this every deploy from Git deletes them.
+  "keep_vars": true,
   "kv_namespaces": [{ "binding": "SESSION_KV", "id": "87bb0873c1cf434889d6d767321a720d" }],
   // Logs stay off so that a token carried in a /mcp/<token> URL is never recorded.
   "observability": { "enabled": false }
