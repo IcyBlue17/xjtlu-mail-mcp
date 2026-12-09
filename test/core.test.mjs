@@ -174,3 +174,11 @@ test('EdgeOne fetch works without AbortSignal.timeout and uses native timeouts',
     assert.equal(options.eo.timeoutSetting.readTimeout, 25000);
   } finally { globalThis.AbortSignal = original; }
 });
+test('Session calls fetch without binding it to the session (Cloudflare Workers Illegal invocation)', async () => {
+  // Workers' fetch throws when invoked with a `this` other than undefined or globalThis.
+  function workersFetch() {
+    if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+    return new Response('ok');
+  }
+  assert.equal((await new Session(workersFetch).request('https://uim.xjtlu.edu.cn/')).status, 200);
+});

@@ -37,7 +37,11 @@ export async function readLimited(response, max = 8 * 1024 * 1024) {
   return new TextDecoder().decode(buffer);
 }
 export class Session {
-  constructor(fetcher = fetch) { this.jar = new CookieJar(); this.fetcher = fetcher; }
+  constructor(fetcher = fetch) {
+    this.jar = new CookieJar();
+    // Call fetch unbound: Cloudflare Workers throws "Illegal invocation" when fetch runs as a method of this object.
+    this.fetcher = (url, init) => fetcher(url, init);
+  }
   async request(value, { method = 'GET', body, headers = {}, follow = true, ua = IE_UA } = {}) {
     let url = trustedUrl(value);
     for (let i = 0; i < 15; i++) {
