@@ -1,6 +1,6 @@
 # XJTLU Mail MCP · EdgeOne Makers
 
-让 Agent 通过 **Streamable HTTP MCP** 访问西浦（XJTLU）OWA 邮箱，运行在腾讯云 EdgeOne Makers **边缘函数**上。项目包含邮件服务、17 个工具、中文 Agent Skill、离线测试和 GitHub Actions 自动部署配置。
+让 Agent 通过 **Streamable HTTP MCP** 访问西浦（XJTLU）OWA 邮箱，运行在腾讯云 EdgeOne Makers **边缘函数**上。项目包含邮件服务、17 个工具、中文 Agent Skill、离线测试和 GitHub Actions CI。
 
 > 这是供你部署到自己账号的单邮箱项目，不是公共邮箱服务。仓库不提供邮箱密码、OTP 或可直接使用的 MCP Token。部署成功和工具列表可用不代表学校登录一定成功，请完成只读验收。
 
@@ -135,30 +135,11 @@ OWA 返回 301/302/401/403/440 时清除本实例缓存并标记对应会话失�
 
 官方文档：[REST API 独立使用 KV](https://developers.cloudflare.com/kv/reference/faq/)、[写入与 TTL](https://developers.cloudflare.com/api/resources/kv/subresources/namespaces/subresources/values/methods/update/)、[EdgeOne KV](https://pages.edgeone.ai/document/kv-storage)。
 
-### 方式 A：已有直接上传项目，用 GitHub Actions 自动部署
-
-本仓库附带 `.github/workflows/deploy.yml`。推送 main 或手动触发时，先测试，再通过固定版本 CLI 构建并部署到指定项目。
-
-1. 将本仓库放到自己的 GitHub 账号，并准备自己的 EdgeOne 直接上传项目。
-2. 在 EdgeOne 内配置学校凭据和 MCP Token。学校凭据不需要放入 GitHub。
-3. GitHub 仓库 Settings → Environments，建立 `production` 环境。在其 Secrets 中添加 `EDGEONE_API_TOKEN`（你的 EdgeOne API Token）。它是云平台部署凭据，不是 MCP_AUTH_TOKEN。
-4. GitHub Settings → Secrets and variables → Actions → Variables 添加：
-   - `EDGEONE_PROJECT_NAME`：目标 EdgeOne 项目名称。
-   - `EDGEONE_DEPLOY_ENABLED`：字符串 `true`，表示允许此仓库自动部署。
-   - `EDGEONE_REGION`：可选，国内站 `china`（默认），国际站 `global`；这是账号 API 站点，不是 CDN 加速区域。
-5. 将 production 环境的允许部署分支限制为 main。只授予维护者推送生产代码的权限。
-6. 推送 main，在 Actions 查看 Test and build 与 Deploy to EdgeOne。部署流程不对 PR 运行、不输出原始 CLI 日志、不上传含凭据的产物。
-7. 到 EdgeOne 核对最新生产部署，然后执行下文只读验收。
-
-这个方式是 **GitHub Actions → EdgeOne CLI → 现有项目**，不是控制台里的原生 Git 导入绑定。直接上传项目不能原地切换为 Git 导入项目；官方要求另建 Git 项目：[Direct Upload](https://pages.edgeone.ai/document/direct-upload)。这也是保留现有项目和域名时使用 Actions 的原因。
-
-新 Fork 默认没有启用变量及部署秘密，因此不会替作者部署。请勿同时开原生 Git 自动部署和此 Actions 流程，避免同一提交重复上线。
-
-### 方式 B：新项目，EdgeOne 原生导入 GitHub
+### 自动部署：EdgeOne 原生导入 GitHub
 
 在 EdgeOne 控制台创建项目 → 导入 Git 仓库 → 授权自己的仓库 → 选 main 分支。采用上表配置，填入自己的环境变量后构建部署。GitHub 授权若需要人工确认，由账号所有者完成。
 
-采用此方式时不要设置 EDGEONE_DEPLOY_ENABLED=true。本仓库的离线 CI 仍可运行。需要迁移旧项目域名时，先验证新项目再安排切换，不必为了导入 Git 删除旧项目。
+本仓库的 GitHub Actions 只做离线测试和构建，不会向 EdgeOne 部署；推送 main 不会自动上线，除非在这里开启了原生 Git 导入。直接上传项目不能原地切换为 Git 导入项目，官方要求另建 Git 项目：[Direct Upload](https://pages.edgeone.ai/document/direct-upload)。需要迁移旧项目域名时，先验证新项目再安排切换，不必为了导入 Git 删除旧项目。
 
 ### 手动 CLI 部署
 
@@ -252,11 +233,11 @@ src/server.js              17 个 MCP 工具、鉴权、transport
 scripts/                   构建、Skill 打包、只读验收、发布检查
 test/                      离线回归测试
 skills/xjtlu-mail/          可分发的中文 Skill
-.github/workflows/         CI 与可选生产自动部署
+.github/workflows/         CI（测试与构建）
 ```
 
 ## 来源与平台文档
 
 参考版本：`xjtlu-owa-mail@9c4c56274011f71733439e1757d38fe304b9bbe0`、`xjtlu-uim-login@cd04bef1b81ba32d5fdff2d2b070b7c8cbed6601`。OWA 请求结构移植保留上游 MIT 声明，见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES)；UIM 协议流程作为实现参考。
 
-平台：[Edge Functions](https://pages.edgeone.ai/document/edge-functions)、[edgeone.json](https://pages.edgeone.ai/document/edgeone-json)、[GitHub Actions](https://pages.edgeone.ai/document/use-github-actions)、[EdgeOne 流数据类型](https://edgeone.ai/document/52697)。
+平台：[Edge Functions](https://pages.edgeone.ai/document/edge-functions)、[edgeone.json](https://pages.edgeone.ai/document/edgeone-json)、[EdgeOne 流数据类型](https://edgeone.ai/document/52697)。
